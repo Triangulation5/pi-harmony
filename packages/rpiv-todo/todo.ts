@@ -153,7 +153,7 @@ export function registerTodosCommand(pi: ExtensionAPI): void {
 			}
 			if (groups.inProgress.length > 0) {
 				lines.push(t("command.section.in_progress", SECTION_IN_PROGRESS));
-				for (const task of groups.inProgress) lines.push(formatCommandTaskLine(task, "◐"));
+				for (const task of groups.inProgress) lines.push(formatCommandTaskLine(task, "⦾"));
 			}
 			if (groups.completed.length > 0) {
 				lines.push(t("command.section.completed", SECTION_COMPLETED));

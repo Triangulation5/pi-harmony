@@ -3,7 +3,7 @@ import { rgbFgAnsi, type Rgb } from "../themes/theme-colors.ts";
 import type { ShimmerStyle } from "./shimmer-text.ts";
 
 export type SpinnerSpeed = "slow" | "medium" | "fast";
-export type SpinnerStyle = "asterisk" | "breathing" | "orbit";
+export type SpinnerStyle = "asterisk" | "breathing" | "orbit" | "sweep";
 export type ShimmerDirection = "left-to-right" | "right-to-left";
 
 export interface SpinnerSettings {
@@ -59,7 +59,7 @@ export function readSpinnerSettings(): SpinnerSettings {
 	if (typeof raw.spinnerDotsDisabled === "boolean") dotsDisabled = raw.spinnerDotsDisabled;
 	if (typeof raw.spinnerTips === "boolean") tips = raw.spinnerTips;
 	if (raw.spinnerSpeed === "slow" || raw.spinnerSpeed === "medium" || raw.spinnerSpeed === "fast") speed = raw.spinnerSpeed;
-	if (raw.spinnerStyle === "asterisk" || raw.spinnerStyle === "breathing" || raw.spinnerStyle === "orbit") style = raw.spinnerStyle;
+	if (raw.spinnerStyle === "asterisk" || raw.spinnerStyle === "breathing" || raw.spinnerStyle === "orbit" || raw.spinnerStyle === "sweep") style = raw.spinnerStyle;
 	if (raw.spinnerShimmerDirection === "left-to-right" || raw.spinnerShimmerDirection === "right-to-left") shimmerDirection = raw.spinnerShimmerDirection;
 	if (raw.spinnerShimmerStyle === "sweep" || raw.spinnerShimmerStyle === "flash" || raw.spinnerShimmerStyle === "sparkle") shimmerStyle = raw.spinnerShimmerStyle;
 	if (typeof raw.spinnerShimmerColor === "string") shimmerColor = raw.spinnerShimmerColor;

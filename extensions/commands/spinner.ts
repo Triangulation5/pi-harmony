@@ -34,7 +34,7 @@ export function registerSpinnerCommand(pi: any, deps: SpinnerCommandDependencies
 							: c === "dots" ? "Toggle animated dots after the spinner text"
 							: c === "tips" ? "Toggle random tips displayed under the spinner text"
 							: c === "speed" ? "Set the spinner glyph speed"
-							: c === "style" ? "Choose the default glyph cycle, breathing stars, or orbiting circles"
+							: c === "style" ? "Choose the default glyph cycle, breathing stars, orbiting circles, or sweep animation"
 							: c === "shimmer-direction" ? "Set the shimmer sweep direction"
 							: c === "shimmer-style" ? "Choose a sweep, double flash, or fast sparkle on spinner text"
 							: c === "shimmer-color" ? "Set the shimmer highlight color"
@@ -74,7 +74,7 @@ export function registerSpinnerCommand(pi: any, deps: SpinnerCommandDependencies
 			}
 			if (parts[0]?.toLowerCase() === "style") {
 				const value = (parts[1] ?? "").toLowerCase();
-				return ["asterisk", "breathing", "orbit", "status"]
+				return ["asterisk", "breathing", "orbit", "sweep", "status"]
 					.filter((mode) => mode.startsWith(value))
 					.map((mode) => ({ value: `style ${mode}`, label: mode, description: "Choose the spinner animation style" }));
 			}
@@ -227,7 +227,7 @@ export function registerSpinnerCommand(pi: any, deps: SpinnerCommandDependencies
 					if (ctx.hasUI) ctx.ui.notify(`Spinner style: ${style}`, "info");
 					return;
 				}
-				if (mode !== "asterisk" && mode !== "breathing" && mode !== "orbit") {
+				if (mode !== "asterisk" && mode !== "breathing" && mode !== "orbit" && mode !== "sweep") {
 					if (ctx.hasUI) ctx.ui.notify("Usage: /spinner style asterisk|breathing|orbit|status", "error");
 					return;
 				}
