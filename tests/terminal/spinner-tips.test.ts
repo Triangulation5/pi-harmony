@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { loadPiExtension } from "../helpers/load-pi-extension.ts";
 
 import { Loader } from "@earendil-works/pi-tui";
 import {
@@ -113,8 +114,10 @@ test("/spinner tips is registered with completions and status reporting", async 
 		getCommands: () => [],
 	};
 
-	const { default: initTools } = await import("../../extensions/index.ts");
-	initTools(mockPi);
+	const initTools = await loadPiExtension<(pi: any) => void>(
+		new URL("../../extensions/index.ts", import.meta.url),
+	);
+	await initTools(mockPi);
 	assert.ok(registeredSpinnerCommand, "/spinner command should be registered");
 
 	// /tools should not have tips subcommand

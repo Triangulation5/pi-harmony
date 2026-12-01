@@ -13,9 +13,11 @@ function writeProjectSettings(dir: string, settings: Record<string, unknown>): v
 
 test("settings store reads cold synchronously, then revalidates in the background", async () => {
 	const originalCwd = process.cwd();
+	const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
 	const dir = mkdtempSync(join(tmpdir(), "pi-harmony-settings-"));
 	try {
 		process.chdir(dir);
+		process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
 		writeProjectSettings(dir, { spinnerTips: true });
 		invalidateSettings();
 
@@ -31,6 +33,8 @@ test("settings store reads cold synchronously, then revalidates in the backgroun
 		assert.equal(readMergedSettings().spinnerTips, false, "the background refresh landed");
 	} finally {
 		process.chdir(originalCwd);
+		if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+		else process.env.PI_CODING_AGENT_DIR = originalAgentDir;
 		rmSync(dir, { recursive: true, force: true });
 		invalidateSettings();
 	}
@@ -38,9 +42,11 @@ test("settings store reads cold synchronously, then revalidates in the backgroun
 
 test("invalidateSettings makes the next read fresh", () => {
 	const originalCwd = process.cwd();
+	const originalAgentDir = process.env.PI_CODING_AGENT_DIR;
 	const dir = mkdtempSync(join(tmpdir(), "pi-harmony-settings-"));
 	try {
 		process.chdir(dir);
+		process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
 		writeProjectSettings(dir, { toolBackground: "transparent" });
 		invalidateSettings();
 		assert.equal(readMergedSettings().toolBackground, "transparent");
@@ -50,6 +56,8 @@ test("invalidateSettings makes the next read fresh", () => {
 		assert.equal(readMergedSettings().toolBackground, "outlines", "writers see their own edit immediately");
 	} finally {
 		process.chdir(originalCwd);
+		if (originalAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+		else process.env.PI_CODING_AGENT_DIR = originalAgentDir;
 		rmSync(dir, { recursive: true, force: true });
 		invalidateSettings();
 	}

@@ -1,6 +1,7 @@
 {
   "$schema": "https://pi.dev/schemas/theme.schema.json",
   "name": "github-dark-pro",
+  "appearance": "dark",
   "vars": {
     "surfaceMuted": "#21262D",
     "border": "#30363D",

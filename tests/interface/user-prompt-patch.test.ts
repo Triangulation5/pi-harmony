@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { UserMessageComponent, initTheme } from "@earendil-works/pi-coding-agent";
-import initTools from "../../extensions/index.ts";
+import { loadPiExtension } from "../helpers/load-pi-extension.ts";
 
 test("package.json pi.extensions uses TypeScript entrypoints for jiti module aliasing", () => {
 	const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8"));
@@ -26,6 +26,9 @@ test("UserMessageComponent renders prompt marker and background band after exten
 		},
 		events: { on() {}, emit() {} },
 	};
+	const initTools = await loadPiExtension<(pi: any) => void>(
+		new URL("../../extensions/index.ts", import.meta.url),
+	);
 	await initTools(fakePi);
 
 	const component = new UserMessageComponent("hello world");

@@ -150,6 +150,14 @@ Follow Pi's built-in themes or use a fixed Claude-style palette:
 /theme status
 ```
 
+This package includes `github-dark-pro` plus GitHub palette adaptations:
+`github-dark-dimmed`, `github-dark-high-contrast`, and `github-light`, based on
+[Primer's color tokens](https://github.com/primer/primitives). The public
+`github/copilot-cli` repository and `@github/copilot` npm wrapper don't publish
+a Pi-compatible theme file or a named theme to extract, so these are native Pi
+themes, not exact Copilot CLI exports. Select one in `/settings` → **Theme**,
+or start Pi with `pi --use-theme github-dark-dimmed`.
+
 ---
 
 ## 🤖 Subagents Integration
