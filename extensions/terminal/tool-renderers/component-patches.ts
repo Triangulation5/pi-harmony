@@ -21,6 +21,9 @@ export interface ToolExecutionComponentPatchDependencies {
 	getTextContent(result: any): string;
 	collectNonEmptyLines(text: string, tailLimit?: number): { lines: string[]; total: number };
 	applyPatchRenderer(): ApplyPatchRenderer | undefined;
+	codexUiEnabled(): boolean;
+	buildCodexCall(name: string, args: any, theme: Theme, ctx: any): any;
+	buildCodexResult(name: string, args: any, result: any, theme: Theme, ctx: any, expanded: boolean, isPartial: boolean): any;
 	shouldUseGenericToolRenderer(toolName: unknown): boolean;
 	renderGenericToolCall(
 		toolName: string,
@@ -203,6 +206,10 @@ export function createToolExecutionComponentPatches(deps: ToolExecutionComponent
 			}
 			proto.getCallRenderer = function patchedGetCallRenderer() {
 				const toolName = typeof this?.toolName === "string" ? this.toolName : "";
+				if (deps.codexUiEnabled()) {
+					return (args: any, theme: Theme, ctx: any) =>
+						deps.buildCodexCall(toolName, args, theme, ctx);
+				}
 				if (toolName === "apply_patch") {
 					return (args: any, theme: Theme, ctx: any) =>
 						applyPatchRenderer.renderApplyPatchCall(args, theme, ctx, (path: string) => deps.shortPath(ctx.cwd ?? process.cwd(), path));
@@ -216,7 +223,10 @@ export function createToolExecutionComponentPatches(deps: ToolExecutionComponent
 			proto.getResultRenderer = function patchedGetResultRenderer() {
 				const toolName = typeof this?.toolName === "string" ? this.toolName : "";
 				let renderer: any;
-				if (toolName === "apply_patch") {
+				if (deps.codexUiEnabled()) {
+					renderer = (result: any, options: any, theme: Theme, ctx: any) =>
+						deps.buildCodexResult(toolName, ctx?.args ?? ctx?.state?.args ?? ctx?.state?._codexArgs ?? {}, result, theme, ctx, options.expanded === true, options.isPartial === true);
+				} else if (toolName === "apply_patch") {
 					renderer = (result: any, options: any, theme: Theme, ctx: any) =>
 						applyPatchRenderer.renderApplyPatchResult({ content: result.content, details: result.details }, options.isPartial, theme, ctx);
 				} else if (deps.shouldUseGenericToolRenderer(toolName)) {

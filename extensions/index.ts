@@ -207,6 +207,12 @@ import { createMessageRenderPatches, type MessageRenderPatchDependencies } from 
 import { patchAssistantMessages as patchExtractedAssistantMessages } from "./terminal/messages/assistant-messages.ts";
 import { patchGlobalContainerBorders } from "./terminal/messages/container-borders.ts";
 import { createThinkingLabels } from "./terminal/messages/thinking-labels.ts";
+import {
+	buildCodexCall,
+	buildCodexResult,
+	syncCodexExpanded,
+	syncCodexTiming,
+} from "./terminal/codex/renderer.ts";
 
 export {
 	applyClickSlop,
@@ -373,10 +379,25 @@ interface SettingsFile {
 	startupAnimation?: boolean | string;
 	/** Enable Claude Code UI styling (❯ prompt marker, custom spinner, tool chrome). Defaults to true. */
 	claudeUi?: boolean;
+	/** UI style: "codex" enables Codex-style tool rendering. */
+	uiStyle?: string;
 }
 
 function claudeUiEnabled(): boolean {
-	return readSettings().claudeUi !== false;
+	const settings = readSettings();
+	if (settings.uiStyle === "claude") return true;
+	if (settings.uiStyle === "codex" || settings.uiStyle === "default") return false;
+	return settings.claudeUi !== false;
+}
+
+function codexUiEnabled(): boolean {
+	return readSettings().uiStyle === "codex";
+}
+
+function getUiStyle(): "default" | "claude" | "codex" {
+	if (codexUiEnabled()) return "codex";
+	if (claudeUiEnabled()) return "claude";
+	return "default";
 }
 
 // Stale-while-revalidate: cold read is sync, later reads never block on disk (see settings-store.ts).
@@ -451,7 +472,7 @@ function createToolsCommandDependencies(): ToolsCommandDependencies {
 		requestChatRender: conversationThinking.requestChatRender,
 		getBashIntentMode: () => "model",
 		normalizeBashIntentMode, getExtraToolOutputExpanded: () => extraToolOutputExpanded,
-		setExtraToolDetailMode, claudeUiEnabled, getToolBackgroundMode: () => toolBackgroundMode,
+		setExtraToolDetailMode, claudeUiEnabled, getUiStyle, getToolBackgroundMode: () => toolBackgroundMode,
 		setToolBackgroundMode: (value) => { toolBackgroundMode = value; },
 		setToolBackgroundOverride: (value) => { toolBackgroundOverride = value; },
 		applyToolBackgroundMode,
@@ -3341,6 +3362,9 @@ export default async function (pi: ExtensionAPI) {
 			getTextContent,
 			collectNonEmptyLines,
 			applyPatchRenderer: () => applyPatchRenderer,
+			codexUiEnabled,
+			buildCodexCall,
+			buildCodexResult,
 			shouldUseGenericToolRenderer,
 			renderGenericToolCall,
 			toolCallRendererDependencies,
@@ -3408,6 +3432,7 @@ export default async function (pi: ExtensionAPI) {
 		getExtraToolOutputExpanded: () => extraToolOutputExpanded,
 		setExtraToolDetailMode,
 		claudeUiEnabled,
+		getUiStyle,
 		getToolBackgroundMode: () => toolBackgroundMode,
 		setToolBackgroundMode: (value) => { toolBackgroundMode = value; },
 		setToolBackgroundOverride: (value) => { toolBackgroundOverride = value; },
@@ -3481,7 +3506,7 @@ export default async function (pi: ExtensionAPI) {
 			});
 		}
 
-		if (claudeUiEnabled()) {
+		if (claudeUiEnabled() || codexUiEnabled()) {
 			intentNoticeUi = ctx.ui;
 			bashPresentation.patchUiNotifications(ctx.ui);
 			patchAgentWidget(ctx.ui);
@@ -3541,7 +3566,8 @@ export default async function (pi: ExtensionAPI) {
 		}
 	});
 
-	pi.on("tool_execution_start", async (event) => {
+	pi.on("tool_execution_start", async (event, ctx) => {
+		if (codexUiEnabled()) syncCodexTiming(ctx, "start");
 		bashPresentation.clearPreservedBashPreviews();
 		const toolName = (event as any)?.toolName;
 		if (toolName !== "bash") return;
@@ -3573,8 +3599,7 @@ export default async function (pi: ExtensionAPI) {
 		});
 
 	const wrappedOpenAiTools = new Set<string>();
-	const registerOpenAiToolOverrides = (): void => {
-		let allTools: unknown[] = [];
+	const registerOpenAiToolOverrides = (): void => {		let allTools: unknown[] = [];
 		try {
 			allTools = typeof (pi as any).getAllTools === "function" ? (pi as any).getAllTools() : [];
 		} catch {
@@ -3600,6 +3625,7 @@ export default async function (pi: ExtensionAPI) {
 					return await Promise.resolve(execute(toolCallId, params, signal, onUpdate, ctx));
 				},
 				renderCall(args: any, theme: Theme, ctx: any) {
+					if (codexUiEnabled()) return buildCodexCall(name, args, theme, ctx);
 					if (name === "apply_patch") return applyPatchRenderer.renderApplyPatchCall(args, theme, ctx, sp);
 					syncToolCallStatus(ctx);
 					ctx.state._openAiPatchFiles = [];
@@ -3610,6 +3636,7 @@ export default async function (pi: ExtensionAPI) {
 					);
 				},
 				renderResult(result: any, { expanded, isPartial }: any, theme: Theme, ctx: any) {
+					if (codexUiEnabled()) return buildCodexResult(name, ctx?.state?._codexArgs ?? {}, result, theme, ctx, expanded, isPartial);
 					if (name === "apply_patch") return applyPatchRenderer.renderApplyPatchResult(result, isPartial, theme, ctx);
 					return renderOpenAiToolResult(name, result, expanded, isPartial, theme, ctx, toolResultRendererDependencies);
 				},
@@ -3645,9 +3672,11 @@ export default async function (pi: ExtensionAPI) {
 					return await Promise.resolve(execute(toolCallId, params, signal, onUpdate, ctx));
 				},
 				renderCall(args: any, theme: Theme, ctx: any) {
+					if (codexUiEnabled()) return buildCodexCall(name, args, theme, ctx);
 					return renderGenericToolCall(name, args, theme, ctx, toolCallRendererDependencies);
 				},
 				renderResult(result: any, { expanded, isPartial }: any, theme: Theme, ctx: any) {
+					if (codexUiEnabled()) return buildCodexResult(name, ctx?.state?._codexArgs ?? {}, result, theme, ctx, expanded, isPartial);
 					return renderMcpToolResult(result, expanded, isPartial, theme, ctx, toolResultRendererDependencies);
 				},
 			});
@@ -3673,7 +3702,10 @@ export default async function (pi: ExtensionAPI) {
 	pi.on("tool_execution_start", async () => { markBlinkActivity(); });
 	// Partial tool output is the main long-running signal (bash streams for minutes).
 	pi.on("tool_execution_update", async () => { markBlinkActivity(); });
-	pi.on("tool_execution_end", async () => { markBlinkActivity(); });
+	pi.on("tool_execution_end", async (_event, ctx) => {
+		if (codexUiEnabled()) syncCodexTiming(ctx, "end");
+		markBlinkActivity();
+	});
 	// agent_end fires when a low-level run finishes (tools for that assistant message
 	// are done). thinkingLabels.register clears the live work marker on the same
 	// event; defer so we only wipe blink state once the work marker is gone.

@@ -20,6 +20,7 @@ export interface ToolsCommandDependencies {
 	getExtraToolOutputExpanded: () => boolean;
 	setExtraToolDetailMode: (enabled: boolean) => void;
 	claudeUiEnabled: () => boolean;
+	getUiStyle: () => "default" | "claude" | "codex";
 	getToolBackgroundMode: () => "default" | "transparent" | "outlines";
 	setToolBackgroundMode: (value: "default" | "transparent" | "outlines") => void;
 	setToolBackgroundOverride: (value: "default" | "transparent" | "outlines" | null) => void;
@@ -77,7 +78,7 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 		toolStatusAnimation, handleToolActivityCommand, getThinkingMode,
 		thinkingLabelEnabled, applyThinkingModeToChats, requestChatRender,
 		getBashIntentMode, normalizeBashIntentMode, getExtraToolOutputExpanded,
-		setExtraToolDetailMode, claudeUiEnabled, getToolBackgroundMode,
+		setExtraToolDetailMode, claudeUiEnabled, getUiStyle, getToolBackgroundMode,
 		setToolBackgroundMode, setToolBackgroundOverride, applyToolBackgroundMode,
 	} = deps;
 	// /tools command — control tool chrome, grouping, thinking, and detail level.
@@ -94,7 +95,7 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 		"intent",
 		"header",
 		"startup",
-		"claude-ui",
+		"ui",
 		"todo",
 		"status",
 	] as const;
@@ -124,7 +125,8 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 			`Extra detail: ${getExtraToolOutputExpanded() ? "on" : "off"} (${rawKeyHint("ctrl+shift+o", "toggle")})`,
 			`Header details: ${headerDetailsEnabled() ? "on" : "off"} (/tools header on|off|toggle)`,
 			`Startup animation: ${readSettings().startupAnimation ? String(readSettings().startupAnimation === true ? "tetris" : readSettings().startupAnimation) : "off"} (/tools startup on|off|toggle|tetris|matrix|fireworks|wave|retro)`,
-			`Claude UI style: ${claudeUiEnabled() ? "on" : "off"} (/tools claude-ui on|off|toggle)`,
+			`UI style: ${getUiStyle()} (/tools ui claude|codex|default|status)`,
+			`Claude UI style: ${claudeUiEnabled() ? "on" : "off"} (/tools ui claude on|off|toggle)`,
 			`Todo extension: ${readMergedSettings().todoEnabled === true ? "on" : "off"} (/tools todo on|off|toggle)`,
 		].join("\n"), "info");
 	};
@@ -147,7 +149,7 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 							: m === "intent" ? "Purpose labels on bash rows: model (default), local, or off"
 							: m === "header" ? "Show or hide startup header details ([Skills], [Prompts], [Extensions])"
 							: m === "startup" ? "Configure startup animation (on, off, toggle, or style: tetris, matrix, fireworks, wave, retro)"
-							: m === "claude-ui" ? "Enable or disable Claude Code UI styling (❯ prompt, spinner, tool chrome)"
+							: m === "ui" ? "Set the tool UI style: claude, codex, or default"
 							: m === "todo" ? "Enable or disable the todo tool and overlay"
 							: m === "detail" ? "Toggle Ctrl+Shift+O extra-detail mode"
 							: m === "status" ? "Show tool UI settings"
@@ -187,15 +189,33 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 						description: o.desc,
 					}));
 			}
-			if (first === "claude-ui") {
+			if (first === "ui") {
 				const second = parts[1] ?? "";
-				return TOOL_BOOL_MODES
-					.filter((m) => m.startsWith(second))
-					.map((m) => ({
-						value: `claude-ui ${m}`,
-						label: m,
-						description: `${m} Claude Code UI styling (❯ prompt, spinner, tool chrome)`,
-					}));
+				if (parts.length === 2) {
+					return ["claude", "codex", "default", "status"]
+						.filter((m) => m.startsWith(second))
+						.map((m) => ({
+							value: `ui ${m}`,
+							label: m,
+							description:
+								m === "claude" ? "Claude Code-style prompt, spinner, and tool chrome"
+								: m === "codex" ? "Codex-style compact tool rows"
+								: m === "default" ? "Use the Pi default tool UI"
+								: "Show the active UI style",
+						}));
+				}
+				if (["claude", "codex"].includes(second)) {
+					const third = parts[2] ?? "";
+					return TOOL_BOOL_MODES
+						.filter((m) => m.startsWith(third))
+						.map((m) => ({
+							value: `ui ${second} ${m}`,
+							label: m,
+							description:
+								m === "status" ? `Show whether ${second} UI is active`
+								: `${m} the ${second} UI style`,
+						}));
+				}
 			}
 			if (first === "todo") {
 				const second = parts[1] ?? "";
@@ -419,19 +439,63 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 				return;
 			}
 	
-			if (sub === "claude-ui") {
-				const current = claudeUiEnabled();
-				const next = booleanMode(parts[1], current);
-				if (next === "status") {
-					ctx.ui.notify(`Claude UI style: ${current ? "on" : "off"} (/tools claude-ui on|off|toggle)`, "info");
+			if (sub === "ui") {
+				const style = (parts[1] ?? "status").toLowerCase();
+				if (style === "status") {
+					ctx.ui.notify(`UI style: ${getUiStyle()} (/tools ui claude|codex|default|status)`, "info");
 					return;
 				}
-				if (next === undefined) {
-					ctx.ui.notify("Usage: /tools claude-ui on|off|toggle|status", "error");
+				if (!["claude", "codex", "default"].includes(style)) {
+					ctx.ui.notify("Usage: /tools ui claude|codex|default|status [on|off|toggle|status]", "error");
 					return;
 				}
-				writeSettingsKey("claudeUi", next);
-				ctx.ui.notify(`Claude UI style: ${next ? "on" : "off"} (takes effect on the next start)`, "info");
+				if (style === "default") {
+					if (parts[2] && parts[2] !== "on") {
+						ctx.ui.notify("Usage: /tools ui default", "error");
+						return;
+					}
+				} else {
+					const mode = (parts[2] ?? "on").toLowerCase();
+					const isActive = getUiStyle() === style;
+					let next: boolean | "status" | undefined;
+					if (mode === "on") next = true;
+					else if (mode === "off") next = false;
+					else if (mode === "toggle") next = !isActive;
+					else if (mode === "status") next = "status";
+					else next = undefined;
+					if (next === "status") {
+						ctx.ui.notify(`${style} UI: ${isActive ? "on" : "off"} (/tools ui ${style} on|off|toggle|status)`, "info");
+						return;
+					}
+					if (next === undefined) {
+						ctx.ui.notify(`Usage: /tools ui ${style} on|off|toggle|status`, "error");
+						return;
+					}
+					if (!next) {
+						if (isActive) {
+							writeSettingsKey("uiStyle", "default");
+							writeSettingsKey("claudeUi", false);
+						}
+					} else {
+						writeSettingsKey("uiStyle", style);
+						writeSettingsKey("claudeUi", style === "claude");
+					}
+					if (ctx.hasUI) {
+						ctx.ui.notify(`${style[0].toUpperCase()}${style.slice(1)} UI: ${next ? "on" : "off"} (takes effect on the next start)`, "info");
+						if (typeof ctx.reload === "function") {
+							try { await ctx.reload(); } catch { /* setting is saved */ }
+						}
+					}
+					return;
+				}
+				writeSettingsKey("uiStyle", "default");
+				writeSettingsKey("claudeUi", false);
+				if (ctx.hasUI) {
+					ctx.ui.notify("UI style: default (takes effect on the next start)", "info");
+					if (typeof ctx.reload === "function") {
+						try { await ctx.reload(); } catch { /* reload unavailable; setting is saved */ }
+					}
+				}
 				return;
 			}
 	
