@@ -158,6 +158,12 @@ a Pi-compatible theme file or a named theme to extract, so these are native Pi
 themes, not exact Copilot CLI exports. Select one in `/settings` → **Theme**,
 or start Pi with `pi --use-theme github-dark-dimmed`.
 
+Claude Code's native dark and light palettes are also bundled as
+`claude-code-dark` and `claude-code-light`, based on the theme values exposed
+by [tweakcc](https://github.com/Piebald-AI/tweakcc). Select either in
+`/settings` → **Theme**, or start Pi with
+`pi --use-theme claude-code-dark`.
+
 ---
 
 ## 🤖 Subagents Integration

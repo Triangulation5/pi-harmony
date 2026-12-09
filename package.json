@@ -50,6 +50,8 @@
     "skills/whimsical-variable-renamer/SKILL.md",
     "skills/funny-comments/SKILL.md",
     "themes/vague.json",
+    "themes/claude-code-dark.json",
+    "themes/claude-code-light.json",
     "themes/github-dark-pro.json",
     "themes/github-dark-dimmed.json",
     "themes/github-dark-high-contrast.json",
