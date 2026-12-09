@@ -188,6 +188,7 @@ Expanded rows show each agent's tool usage, tokens, time, and result.
 /tools thinking live|full|latest       # How thinking is displayed
 /tools thinking-label on|off|toggle    # Show "∴ Thinking:" label
 /tools intent off|model|local|status   # Bash label source
+/tools ui codex|claude|default         # Choose tool UI style (reloads extensions)
 /tools detail on|off|toggle            # High preview limits
 /tools todo on|off|toggle|status       # Optional todo tool and overlay (off by default)
 ```

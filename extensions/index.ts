@@ -3309,7 +3309,7 @@ export default async function (pi: ExtensionAPI) {
 		toolOutputDetailHint,
 		safeInvalidate,
 	});
-	if (claudeUiEnabled()) {
+	if (claudeUiEnabled() || codexUiEnabled()) {
 		applyPatchRenderer = createApplyPatchRenderer({
 			normalizeToLf: editPreview.normalizeToLf,
 			parseDiff,

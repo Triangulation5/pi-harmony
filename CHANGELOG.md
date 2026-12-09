@@ -14,6 +14,10 @@
 - **Moved `rpiv-todo` config location out of `~/.config`.** `packages/rpiv-todo` now resolves its optional `config.json` under `$XDG_DATA_HOME/rpiv-todo/config.json` or `~/.local/share/rpiv-todo/config.json` instead of `~/.config/rpiv-todo/config.json`.
 - **Cleaned up repository & typecheck coverage.** Removed the redundant `extensions/todo/` directory, added `packages/rpiv-todo/index.ts` to `npm run typecheck`, and added `*.bak` and `extensions/terminal/.npmignore` to `.gitignore`.
 
+### Fixed
+
+- **Codex UI now installs its built-in tool renderers.** The renderer setup was incorrectly gated on Claude UI being enabled, which is false in Codex mode.
+
 ### Themes
 
 - **Added the `github-dark-pro` Pi theme**, inspired by GitHub's dark palette and the Copilot CLI interface. The public Copilot CLI repository and npm wrapper do not provide a named theme file to import.
