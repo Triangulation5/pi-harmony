@@ -47,6 +47,8 @@
     "skills/web-search-cli/SKILL.md",
     "skills/web-search-cli/scripts/search.py",
     "skills/web-search-cli/scripts/run-search.mjs",
+    "skills/whimsical-variable-renamer/SKILL.md",
+    "skills/funny-comments/SKILL.md",
     "themes/vague.json",
     "themes/github-dark-pro.json",
     "themes/github-dark-dimmed.json",
