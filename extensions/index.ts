@@ -375,6 +375,12 @@ interface SettingsFile {
 	 * or true (hide both logo and details).
 	 */
 	quietStartup?: boolean | "header";
+		/** Enable terminal notifications for agent runs and user prompts (default: true). */
+		piNotify?: boolean;
+		/** Play bell sounds via paplay (default: true). */
+		piNotifySound?: boolean;
+		/** Send a BEL to flag the tmux window (default: true when monitor-bell is on). */
+		piNotifyBell?: boolean;
 	/** Play the startup animation on a fresh interactive session (boolean or style name). */
 	startupAnimation?: boolean | string;
 	/** Enable Claude Code UI styling (❯ prompt marker, custom spinner, tool chrome). Defaults to true. */

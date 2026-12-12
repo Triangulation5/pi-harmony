@@ -94,6 +94,7 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 		"thinking-label",
 		"intent",
 		"header",
+		"notify",
 		"startup",
 		"ui",
 		"todo",
@@ -166,6 +167,17 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 						value: `header ${m}`,
 						label: m,
 						description: `${m} startup header details ([Skills], [Prompts], [Extensions])`,
+					}));
+			}
+			if (first === "notify") {
+				const second = parts[1] ?? "";
+				const boolModes = ["on", "off", "toggle", "status"];
+				return boolModes
+					.filter((m) => m.startsWith(second))
+					.map((m) => ({
+						value: `notify ${m}`,
+						label: m,
+						description: m === "status" ? "Show current notification settings (enabled/popup, sound/bell)" : `${m} terminal notifications`,
 					}));
 			}
 			if (first === "startup") {
@@ -398,6 +410,45 @@ export function registerToolsCommand(pi: any, deps: ToolsCommandDependencies): v
 	
 			if (sub === "header") {
 				await handleHeaderCommand(parts[1], ctx, deps);
+				return;
+			}
+	
+			if (sub === "notify") {
+				const enabled = readSettings().piNotify ?? true;
+				const sound = readSettings().piNotifySound ?? true;
+				const bell = readSettings().piNotifyBell ?? true; // Inherit from tmux monitor-bell on by default
+				const currentEnabled = Boolean(enabled);
+				const currentSound = Boolean(sound);
+				const currentBell = Boolean(bell);
+				
+				const next = booleanMode(parts[1], currentEnabled);
+				if (next === "status") {
+					if (ctx.hasUI) {
+						const popup = currentEnabled ? " popup ✓" : "";
+						const soundBell = currentSound && currentBell 
+							? " bell/sound" 
+							: (currentSound ? " sound" : currentBell ? " bell" : "");
+						ctx.ui.notify(`Notifications: ${currentEnabled ? "enabled" : "off"}${popup}${soundBell}`, "info");
+					}
+					return;
+				}
+				if (next === undefined) {
+					if (ctx.hasUI) ctx.ui.notify("Usage: /tools notify on|off|toggle|status", "error");
+					return;
+				}
+				
+				writeSettingsKey("piNotify", next);
+				writeSettingsKey("piNotifySound", next && currentSound);
+				writeSettingsKey("piNotifyBell", next && currentBell);
+				
+				if (ctx.hasUI) {
+					const enabledStr = next ? "enabled" : "off";
+					const popupStr = next ? " popup ✓" : "";
+					const soundBellStr = next && currentSound && currentBell 
+						? ", bell/sound"
+						: (next && currentSound ? ", sound" : next && currentBell ? ", bell" : "");
+					ctx.ui.notify(`Notifications: ${enabledStr}${popupStr}${soundBellStr}`, "info");
+				}
 				return;
 			}
 	
