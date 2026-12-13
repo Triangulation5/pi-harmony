@@ -238,13 +238,25 @@ export function createMessageRenderPatches(deps: MessageRenderPatchDependencies)
 		const originalRebuild = proto.rebuild;
 		if (typeof originalRebuild === "function") {
 			proto.rebuild = function patchedUserMessageRebuild(this: any, ...args: any[]) {
-				this.outputPad = Math.max(this.outputPad ?? 1, USER_MESSAGE_PAD);
+				// The 3-column pad only exists to make room for the Claude ❯ marker.
+				// In Codex/default styles the submitted prompt keeps Pi's own pad
+				// (host default 1, or the user's configured 0) — no tab-like indent.
+				if (deps.claudeUiEnabled()) this.outputPad = Math.max(this.outputPad ?? 1, USER_MESSAGE_PAD);
 				deps.clearMessageRenderCache(this);
 				return originalRebuild.apply(this, args);
 			};
 		}
 		proto.render = function patchedUserMessageRender(width: number) {
-			if (!deps.claudeUiEnabled()) return originalRender.call(this, width);
+			if (!deps.claudeUiEnabled()) {
+				// A component built while Claude style was on carries our 3-column
+				// pad; the host only ever passes 0/1, so anything larger is ours.
+				// Hand it back to Pi's default so Codex/default renders stock.
+				if ((this.outputPad ?? 1) > 1) {
+					if (typeof this.setOutputPad === "function") this.setOutputPad(1);
+					else { this.outputPad = 1; this.rebuild?.(); }
+				}
+				return originalRender.call(this, width);
+			}
 			const cached = deps.messageRenderCacheHit(this, width);
 			if (cached) return cached;
 			if ((this.outputPad ?? 1) < USER_MESSAGE_PAD) this.rebuild?.();
@@ -287,7 +299,15 @@ export function createMessageRenderPatches(deps: MessageRenderPatchDependencies)
 			const editor: any = previous?.(tui, theme, keybindings) ?? new CustomEditor(tui, theme, keybindings);
 			if (typeof editor?.render !== "function") return editor;
 			const render = editor.render.bind(editor);
+			const hostPaddingX = editor.paddingX ?? 0;
 			editor.render = (width: number) => {
+				if (!deps.claudeUiEnabled()) {
+					// Codex/default: stock prompt box — no ❯, no extra pad. A factory
+					// installed under Claude style can outlive a style switch, so
+					// restore the host padding instead of only skipping the marker.
+					if ((editor.paddingX ?? 0) !== hostPaddingX) editor.paddingX = hostPaddingX;
+					return render(width);
+				}
 				if ((editor.paddingX ?? 0) !== USER_MESSAGE_PAD) editor.paddingX = USER_MESSAGE_PAD;
 				const lines: string[] = render(width);
 				if (Array.isArray(lines) && lines.length > 1) lines[1] = markUserPromptLine(lines[1]);
