@@ -22,8 +22,11 @@
 
 - **Added the `github-dark-pro` Pi theme**, inspired by GitHub's dark palette and the Copilot CLI interface. The public Copilot CLI repository and npm wrapper do not provide a named theme file to import.
 - **Added GitHub palette adaptations** for Dark Dimmed, Dark High Contrast, and Light, based on Primer's color tokens.
+- **Added Miyatsu-inspired color palettes**: `nord`, `kanagawa`, and `kanagawa-dragon` themes featuring Arctic blue-gray (`nord`), Sumi-ink dark backgrounds with vintage pink/green (`kanagawa`), and a deeper smoky variant (`kanagawa-dragon`), all using crisp hex values optimized for both truecolor terminals and minimal TTYs like Suckless st.
 
-## 1.6.0 — 2026-11-21
+## 1.6.2 — 2026-11-21
+
+## 1.6.0
 
 ### Bundled Todo Tracking (`rpiv-todo`)
 
